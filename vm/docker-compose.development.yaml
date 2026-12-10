@@ -1,15 +1,18 @@
 services:
-  compose_config:
-    command: vm/utils/compose_config development
-
   otterly:
+    restart: "no"
     ports:
       - "127.0.0.1:4000:4000"
     volumes:
       - ..:/app
+      # dedoc docsets persist on the host and are shared across projects
+      - ${HOME}/.dedoc:/root/.dedoc
+      # example apps for the agent to reference (filled by vm/utils/ai_setup)
+      - example-apps:/example-apps
     build:
       target: development
       context: ..
       dockerfile: vm/Dockerfile
-    # uncomment to debug startup issues
-    # command: sleep infinity
+
+volumes:
+  example-apps:

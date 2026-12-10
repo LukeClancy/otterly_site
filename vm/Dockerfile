@@ -13,7 +13,23 @@ RUN mix local.hex --force && mix local.rebar --force
 EXPOSE 4000
 
 FROM base AS development
-CMD ["vm/utils/serve", "development"]
+RUN apk add --no-cache bash sops age
+RUN curl -fsSL https://claude.ai/install.sh | bash
+# support for the elixir / phoenix plugins (ecto, elixir, and lv by oliver-kriska)
+RUN apk add --no-cache jq perl
+
+# Add doc lookup for the agent. Only the binary lives in the image: the docsets
+# are in $DEDOC_HOME, bind-mounted from the host (~/.dedoc) and filled in by
+# vm/utils/ai_setup (run by vm/utils/serve at container start).
+ENV DEDOC_HOME=/root/.dedoc
+RUN curl -fsSL -o /tmp/dedoc.zip https://github.com/toiletbril/dedoc/releases/download/0.2.9/dedoc-x86_64-linux-musl.zip \
+    && unzip -q /tmp/dedoc.zip -d /usr/local/bin \
+    && rm /tmp/dedoc.zip \
+    && chmod +x /usr/local/bin/dedoc
+
+# stay up if the server fails so you can shell in and fix it.
+#  logs: docker container logs otterly --follow
+CMD ["sh", "-c", "vm/utils/serve development || exec sleep infinity"]
 
 FROM base AS production
 COPY . .

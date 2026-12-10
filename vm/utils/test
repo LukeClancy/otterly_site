@@ -1,5 +1,5 @@
 #!/bin/bash
 set -euo pipefail
-cd "$(dirname "$0")/.."
-source vm.conf
+cd "$(dirname "$0")/../.."
+source vm/vm.conf
 test_app

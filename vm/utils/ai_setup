@@ -1,0 +1,19 @@
+#!/bin/bash
+#
+# ai_setup: reference material for the agent. Runs after the container starts
+# (from vm/utils/serve, development only), because both targets are mounts:
+#   $DEDOC_HOME     -> host ~/.dedoc (docsets, shared across projects)
+#   /example-apps   -> docker volume (example Phoenix apps)
+set -uo pipefail
+
+# Docs. `download` errors when every docset is already there; that's fine.
+dedoc fetch
+dedoc download elixir~1.20 erlang~29 phoenix tailwindcss javascript || true
+
+# Example app: phxblog, without git files.
+if [ ! -d /example-apps/phxblog ]; then
+  curl -fsSL https://codeload.github.com/Null-logic-0/elixir_phoenix_crash_course/tar.gz/refs/heads/master |
+    tar -xz -C /example-apps --strip-components=1 elixir_phoenix_crash_course-master/phxblog
+  # busybox tar ignores --exclude here, so strip git files afterwards
+  find /example-apps/phxblog -name '.git*' -exec rm -rf {} +
+fi

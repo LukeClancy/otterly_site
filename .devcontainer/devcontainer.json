@@ -8,19 +8,35 @@
 	"workspaceFolder": "/app",
 	"forwardPorts": [ 4000 ],
 
+	// Runs on the host before the containers start.
+	"initializeCommand": {
+		// Share this project's transcripts with the host (see the script)
+		"transcripts": [
+			".devcontainer/link-claude-transcripts.sh",
+			"${localWorkspaceFolder}"
+		],
+		// Decrypt secrets
+		"secrets": "docker compose -f vm/docker-compose.config.yaml run --rm --build -e PROJECT_ENV=development composeconfig"
+	},
+
 	// Features to add to the dev container. More info: https://containers.dev/features.
 	// https://code.claude.com/docs/en/devcontainer
 	"features": {
 		"ghcr.io/anthropics/devcontainer-features/claude-code:1.0": {}
 	},
 
-	// Dont want to deal with this vauge error right now. Run curl -fsSL https://claude.ai/install.sh | bash in the console.
+	// Should only bind transcripts and credentials but could use double check.
+	// should be able to share plugins etc between projects using the devcontainer-claude-config volume
+	// (attempting to remove ability to modify script hooks etc)
 	//
-	// "postCreateCommand": "wget -qO /etc/apk/keys/claude-code.rsa.pub https://downloads.claude.ai/keys/claude-code.rsa.pub && echo https://downloads.claude.ai/claude-code/apk/stable >> /etc/apk/repositories && apk add claude-code",
-
-	// Give claude some memory
+	//	TODO / FIXME: all volumes here prefaced by "otterly" so the devcontainer-claude-config is not global.
 	"mounts": [
-		"source=${localEnv:HOME}/.claude,target=/root/.claude,type=bind"
+		"source=devcontainer-claude-config,target=/root/.claude,type=volume",
+		// Only this project's transcripts; the link is created by initializeCommand.
+		"source=${localEnv:HOME}/.claude/projects/${localWorkspaceFolderBasename},target=/root/.claude/projects/-app,type=bind",
+		"source=${localEnv:HOME}/.claude/.credentials.json,target=/root/.claude/.credentials.json,type=bind",
+		"source=${localEnv:HOME}/.claude/CLAUDE.md,target=/root/.claude/CLAUDE.md,type=bind",
+		"source=${localEnv:HOME}/.claude/memory,target=/root/.claude/memory,type=bind"
 	],
 	"containerEnv": {
 		"CLAUDE_CONFIG_DIR": "/root/.claude"
@@ -30,8 +46,8 @@
 			"extensions": [
 				"JakeBecker.elixir-ls",
 				"Anthropic.claude-code",
-				"hoovercj.vscode-power-mode",
-				"pixl-garden.BongoCat"
+				"phoenixframework.phoenix",
+				"bradlc.vscode-tailwindcss"
 			]
 		}
 	}

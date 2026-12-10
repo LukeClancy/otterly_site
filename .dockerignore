@@ -1,6 +1,13 @@
 # - vm/.env is for configuring docker compose and adding PROJECT_ENV
-# - other encrypted files containing the current environment (e.g. psql_development.enc.yaml) are under vm/env (as psql_development)
+# - decrypted credentials live under vm/env (written by vm/utils/compose_config)
 
+.git
+.claude
+_build
+deps
+node_modules
+assets/node_modules
+priv/static
+private
 vm/env
 vm/.env
-**/.git

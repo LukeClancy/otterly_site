@@ -5,8 +5,6 @@
 #   vm/env			anything the sops key for the env can decrypt (the development key can decrypt development.enc.yaml and test.enc.yaml
 #						so it decrypts both and both environment secrets are available in
 #						the container). Takes into account the "shared" keyword.
-#   vm/.env         compose config and project_environment
-
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 source vm/vm.conf
@@ -51,4 +49,36 @@ for env_file in vm/creds/*.enc.yaml; do
 		print_yaml_env_vars "vm/creds/${group}shared.enc.yaml"
 		print_yaml_env_vars "$env_file"
 	} > "vm/env/$name"
+done
+
+# Every vm/<file>.enc (top level only) becomes vm/<file> when the age key can decrypt it.
+# Old plaintext is always removed so a lost key never leaves stale secrets.
+# Plaintext must be gitignored; check them all before touching anything.
+raw_files=()
+for enc_file in vm/*.enc; do
+	[[ -f "$enc_file" ]] && raw_files+=("$enc_file")
+done
+
+for enc_file in "${raw_files[@]}"; do
+	plain_file="${enc_file%.enc}"
+	grep -qxF -e "$plain_file" -e "/$plain_file" .gitignore || {
+		echo "compose_config: $plain_file is not in .gitignore" >&2
+		exit 1
+	}
+	grep -qxF -e "$plain_file" -e "/$plain_file" .dockerignore || {
+		echo "compose_config: $plain_file is not in .dockerignore" >&2
+		exit 1
+	}
+done
+
+for enc_file in "${raw_files[@]}"; do
+	plain_file="${enc_file%.enc}"
+	rm -f "$plain_file"
+	grep -q "$recipient" "$enc_file" || continue
+
+	SOPS_AGE_KEY="$age_key" sops decrypt --output "$plain_file" "$enc_file" || {
+		rm -f "$plain_file"
+		echo "flubbed it $enc_file" >&2
+		exit 1
+	}
 done

@@ -1,0 +1,14 @@
+name: otterly-config
+services:
+  # Writes vm/env/* to the host. Environment comes from PROJECT_ENV.
+  composeconfig:
+    hostname: otterly_compose_config
+    container_name: otterly_compose_config
+    build:
+      dockerfile: utils/sops.Dockerfile
+    volumes:
+      - ..:/app
+      - ${SOPS_AGE_KEY_FILE:-${HOME}/.config/sops/age/keys.txt}:/root/age_keys.txt:ro
+    environment:
+      - SOPS_AGE_KEY_FILE=/root/age_keys.txt
+      - SOPS_AGE_KEY

@@ -8,9 +8,9 @@ vm/
   utils/              shared scripts, see below
   README.md           this file
   vm.conf             serve_app(), test_app()
-  Dockerfile          stages: base -> development / production.
-                      Notes on updating the base image are at its top.
+  Dockerfile          stages: base -> development / production / etc.
   docker-compose.yaml + docker-compose.{development,production}.yaml
+  docker-compose.config.yaml  standalone project that runs compose_config
   creds/{shared,development,test,production,other}.enc.yaml
   env/                decrypted creds, written by compose_config. Dont commit / put into an image.
   .env                compose configuration. Written by Komodo in production.
@@ -20,39 +20,53 @@ vm/
 
 All anchor at the project root, so they work from anywhere.
 
-| script | runs on | does |
-|---|---|---|
-| `compose_config <env>` | `compose_config` service (`sops.Dockerfile`) | runs before the app service. Mounts the repo and `$SOPS_AGE_KEY_FILE`, decrypts every `creds/*.enc.yaml` the key opens into `env/*` (`<group>shared` first, so env values override it). eg. env/development, env/pg_development |
-| `serve <env>` | container | entrypoint: `serve_app` from vm.conf |
-| `test` | host | `test_app` from vm.conf. Run before pushing |
-| `check_sops_creds` | host | checks your keys open the creds they should |
-| `get_private_key <env>` | host | finds the key in your keys.txt that opens `<env>`. Uses `$SOPS_AGE_KEY` instead if set (GitHub workflows) |
-| `parse_yaml` | either | decrypted yaml -> `KEY="value"` lines |
-| `unroot_files` | host | chowns the repo back to you after a container wrote files as root |
+- `compose_config <env>`
+  runs on: docker-compose.config.yaml / sops.Dockerfile service. Should run before the main compose project.
 
-The app reads `vm/env/<env>` itself at runtime (eg. phoenix `config/runtime.exs`), never at build time. `vm/env` only exists once `compose_config` has run, which is after images are built.
+  Mounts the repo and using `$SOPS_AGE_KEY_FILE` or `$SOPS_AGE_KEY`, it decrypts source code files for use.
+
+  - For yaml credentials in vm/creds (`creds/<filename>.enc.yaml`) it decrypts them into vm/env (`env/<filename>`). vm/env must be in the `.gitignore`. yaml credentials support the keyword shared and a groupname. So you can have pg_shared / pg_development / pg_production as well. In addition, it converts credentials to an environment variable format (see parse_yaml).
+  - For encrypted files in vm (`vm/<filename>.enc`) it decrypts them to a file without the extension (`vm/<filename>`). 1. Only production keys are currently used for this, but you can modify in .sops.yaml. 2. This will (likely) fail unless `vm/<filename>` is in .gitignore (don't rely on that, actually add it please)
+- `serve <env>`
+  runs on: the project dockerfile, basically just calls the custom-per-project `serve_app` from vm.conf in a consistent manner. In development it also kicks off `ai_setup` in the background.
+- `ai_setup`
+  runs on: container, development only. Fetches dedoc docsets into `$DEDOC_HOME` (host `~/.dedoc`) and example apps into `/example-apps` for the agent to reference.
+- `test`
+  runs on: the host. Decrypts creds, then starts a container for testing. Calls `test_app` from vm.conf.
+- `check_sops_creds`
+  runs on: the host / debugging. Debugging script for checking sops creds.
+- `get_private_key <env>`
+  runs on: host / compose_config. finds the key in your keys.txt that opens `<env>`. Uses `$SOPS_AGE_KEY` instead if set.
+- `parse_yaml`
+  runs on: host / compose_config. Decrypted yaml -> `KEY="value"` lines.
+- `unroot_files`
+  runs on: host / maintainance. Still don't run container as user. chowns the repo back to you after a container wrote files as root. Needs sudo.
+
+The app mounts `vm/env/<env>` at runtime, not at buildtime (eg. phoenix `config/runtime.exs`). You can also use one of these files for, as an example, database environment variables. `vm/<filename>.enc` are more for encrypting production config setup or anything else needed.
 
 ## Day-to-day Work
 
 Goals:
 1. To not have to install anything locally on your computer other than docker and the credential software (sops + age). All development and tests go through docker.
 2. Platform for future growth: sops has capabilities to integrate with external authentication sites.
-3. Plugin to caddy: Have caddy on a server handling network traffic. See [this guide](https://github.com/DoTheEvo/selfhosted-apps-docker/tree/master/caddy_v2)
-4. Github: actions and AI involvment in the development process
-5. Komodo DevOps for CI/CD
+3. Plugin to caddy: Have caddy on a server handling network traffic. See [this guide](https://github.com/DoTheEvo/selfhosted-apps-docker/tree/master/caddy_v2).
+4. Github: actions and AI involvment in the development process.
+5. Komodo DevOps for CI/CD.
 
 ### Development vs production
 
-- **development**: the repo is bind mounted to `/app`, so edits show up live. `serve_app` runs setup on boot.
+- **development**: the repo is bind mounted to `/app`, so edits show up live. `serve_app` runs setup on boot. Credentials are decrypted by the devcontainer's `initializeCommand`, which runs `docker-compose.config.yaml` on the host before the containers start. Read the devcontainer, there is quite a bit of plugin and claude related work as well. See .github for the currently defined webhooks.
 - **production**: the repo is copied into the image and setup + compile run at build time. Only `vm/env` is mounted (read only). Code changes need a rebuild, a restart is not enough.
 
-### Accessing VM
+### Getting Started
 
+0. first install sops / age and start the `Creating your own key` process below.
 1. install docker engine with the compose, then start it. eg. on arch: `sudo pacman -S docker docker-compose && sudo systemctl enable --now docker`. Check with `docker compose version`.
    - add yourself to the docker group so vs-code can reach it: `sudo usermod -aG docker $USER`, then log out and in.
    - don't use docker desktop. It runs its own daemon inside a VM, and there are weird performance and compat issues. On windows maybe idk.
 2. add the "Remote Development" extension to vs-code
-3. ctrl+shift+p -> open in remote container
+3. finish the `Creating your own key` process
+4. ctrl+shift+p -> open in remote container
 
 ### Pushing to production
 
@@ -61,9 +75,10 @@ Deploys go through [Komodo](https://komo.do) as a stack on a git webhook. Push t
 - **Run directory**: `vm`, compose files `docker-compose.yaml` + `docker-compose.production.yaml`
 - **Environment**: written to `vm/.env`. Mark anything secret as a Komodo secret so it is redacted from deploy logs.
 - **Decrypt**: add SOPS_AGE_KEY into komodo stack
-- **Pre deploy**: `git submodule update --recursive --checkout --init`
+- **Pre deploy**: `git submodule update --recursive --checkout --init` then decrypt creds with
+  `docker compose -f vm/docker-compose.config.yaml run --rm --build -e PROJECT_ENV=production composeconfig`
+  (compose_config is no longer part of the main compose project)
 - **Up extra args**: `--build`. Without it compose reuses the old image and the site never updates. Check the Compose Up stage in the deploy log ends in `up -d --build`.
-- **Post deploy**: `docker container rm <project>_compose_config`
 
 
 ## Credentials
@@ -81,9 +96,9 @@ age-keygen >> ~/.config/sops/age/keys.txt  # development
 age-keygen >> ~/.config/sops/age/keys.txt  # production
 ```
 
-Once you have completed the above, go to the project's `.sops.yaml` and add the public keys into the appropriate locations. Add yourself to the list as well so we can keep track of who owns what key.
+Once you have completed the above, go to the project's `.sops.yaml` and add the public keys into the appropriate locations. Add yourself to the list as well so we can keep track of who owns what key. Push that sops.yaml up.
 
-Then do `sops updatekeys vm/creds/*` and check with `./vm/utils/check_sops_creds`.
+Then do `sops updatekeys vm/creds/*; sops updatekeys vm/*.enc` and check with `./vm/utils/check_sops_creds`.
 
 ### Revoking access to someone
 
@@ -117,6 +132,7 @@ serve_app() {
 }
 
 test_app(){
-    docker compose -f ./docker-compose.yaml -f ./docker-compose.development.yaml run --rm otterly sh -c "mix deps.get && mix test"
+	docker compose -f vm/docker-compose.config.yaml run --rm --build -e PROJECT_ENV=development composeconfig
+	docker compose -f vm/docker-compose.yaml -f vm/docker-compose.development.yaml run --rm --build otterly sh -c "mix deps.get && mix test"
 }
 ```

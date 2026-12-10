@@ -7,4 +7,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 source vm/vm.conf
+
+# Agent reference material (docs, example apps). Dev only; runs in the background
+# so it never holds up the server.
+if [ "${1:-development}" = development ]; then
+	(vm/utils/ai_setup || echo "ai_setup failed") &
+fi
+
 serve_app "${1:-development}"
