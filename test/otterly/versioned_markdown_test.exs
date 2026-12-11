@@ -31,4 +31,19 @@ defmodule Otterly.VersionedMarkdownTest do
   test "unknown version falls back to the highest", %{tmp_dir: dir} do
     assert VersionedMarkdown.load(dir, "9.9.9").version.v == "1.10.0"
   end
+
+  test "decorates lists and code blocks for otterly units", %{tmp_dir: dir} do
+    File.write!(Path.join(dir, "1.2.0.md"), "- item\n\n```js\nlet x = 1\n```")
+    html = dir |> VersionedMarkdown.load("1.2.0") |> Map.fetch!(:html) |> Floki.parse_fragment!()
+
+    assert [_] = Floki.find(html, "ul.list-discer")
+    assert [code] = Floki.find(html, ~s(code[data-unit="Syntax"]))
+    assert Floki.attribute(code, "data-language") == Floki.attribute(code, "class")
+  end
+
+  test "header_id/1 downcases and underscores the first text node" do
+    assert VersionedMarkdown.header_id([" Sub Part "]) == "sub_part"
+    assert VersionedMarkdown.header_id([{"code", [], ["Units"]}]) == "units"
+    assert VersionedMarkdown.header_id([]) == ""
+  end
 end
