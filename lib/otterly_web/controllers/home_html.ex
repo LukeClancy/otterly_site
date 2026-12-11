@@ -42,22 +42,22 @@ defmodule OtterlyWeb.HomeHTML do
         end
 
         div(class: "col-span-4 sm:col-span-2 bg-slate-300 rounded") do
-          whitespace_responsive_code(~c"javascript", "export default {
+          whitespace_responsive_code(~c"language-javascript", "export default {
   unitName: \"MoreOtters\",
   otterCount: 0,
   makeOtter: function(){
     this.el.insertAdjacentText('afterbegin', \"🦦\")
     this.otterCount += 1
   }
-  }")
+}")
         end
 
         div(class: "col-span-4 sm:col-span-2 rounded") do
-          whitespace_responsive_code(~c"html", ~c"<div data-unit=\"MoreOtters\">
+          whitespace_responsive_code(~c"language-html", ~c"<div data-unit=\"MoreOtters\">
   <div class=\"btn\" data-on=\"click->makeOtter\">
     Make an Otter!
   </div>
-  </div>")
+</div>")
         end
 
         br
@@ -73,10 +73,10 @@ defmodule OtterlyWeb.HomeHTML do
         br
 
         div(class: "col-span-4") do
-          whitespace_responsive_code(~c"javascript", ~c"//Then simply access the unit, and get or run what you need!
-  let otterEl = document.querySelector('[data-unit=\"MoreOtters\"]')
-  let unit = otterEl._unit
-  let otters = unit.otterCount")
+          whitespace_responsive_code(~c"language-javascript", ~c"//Then simply access the unit, and get or run what you need!
+let otterEl = document.querySelector('[data-unit=\"MoreOtters\"]')
+let unit = otterEl._unit
+let otters = unit.otterCount")
         end
 
         div(class: "col-span-4") do

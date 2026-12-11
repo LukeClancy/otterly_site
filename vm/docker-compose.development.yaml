@@ -9,6 +9,9 @@ services:
       - ${HOME}/.dedoc:/root/.dedoc
       # example apps for the agent to reference (filled by vm/utils/ai_setup)
       - example-apps:/example-apps
+      # Claude plugins/settings, deliberately shared with every other project on the host.
+      # Per-project state is bind-mounted over the top of it in .devcontainer/devcontainer.json.
+      - devcontainer-claude-config:/root/.claude
     build:
       target: development
       context: ..
@@ -16,3 +19,8 @@ services:
 
 volumes:
   example-apps:
+  # external so docker does not prefix it with the compose project name; that prefix is what
+  # would otherwise give each project its own copy. Created by devcontainer.json's
+  # initializeCommand, or by hand: docker volume create devcontainer-claude-config
+  devcontainer-claude-config:
+    external: true

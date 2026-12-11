@@ -16,7 +16,10 @@
 			"${localWorkspaceFolder}"
 		],
 		// Decrypt secrets
-		"secrets": "docker compose -f vm/docker-compose.config.yaml run --rm --build -e PROJECT_ENV=development composeconfig"
+		"secrets": "docker compose -f vm/docker-compose.config.yaml run --rm --build -e PROJECT_ENV=development composeconfig",
+		// The shared Claude config volume is external (see vm/docker-compose.development.yaml),
+		// so it has to exist before compose starts. Creating it is a no-op if it already does.
+		"claude-config": "docker volume create devcontainer-claude-config"
 	},
 
 	// Features to add to the dev container. More info: https://containers.dev/features.
@@ -26,12 +29,12 @@
 	},
 
 	// Should only bind transcripts and credentials but could use double check.
-	// should be able to share plugins etc between projects using the devcontainer-claude-config volume
 	// (attempting to remove ability to modify script hooks etc)
 	//
-	//	TODO / FIXME: all volumes here prefaced by "otterly" so the devcontainer-claude-config is not global.
+	// /root/.claude itself is the devcontainer-claude-config volume, mounted in
+	// vm/docker-compose.development.yaml so that plugins and settings are shared across every
+	// project. The binds below layer this project's own state on top of it.
 	"mounts": [
-		"source=devcontainer-claude-config,target=/root/.claude,type=volume",
 		// Only this project's transcripts; the link is created by initializeCommand.
 		"source=${localEnv:HOME}/.claude/projects/${localWorkspaceFolderBasename},target=/root/.claude/projects/-app,type=bind",
 		"source=${localEnv:HOME}/.claude/.credentials.json,target=/root/.claude/.credentials.json,type=bind",
