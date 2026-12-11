@@ -10,7 +10,7 @@ defmodule OtterlyWeb.HomeHTML do
       )
 
     temple do
-      raw(replace(b, "<code", "<code data-language=\"#{codetype}\" data-unit=\"Syntax\""))
+      raw(String.replace(b,"<code", "<code data-language=\"#{codetype}\" data-unit=\"Syntax\""))
     end
   end
 
@@ -93,7 +93,7 @@ let otters = unit.otterCount")
           br
           br
 
-          button(href: "/docs", class: "btn ml-auto justify-end w-40 float-right") do
+          a(href: ~p"/docs", class: "btn ml-auto justify-end w-40 float-right") do
             "go to docs"
           end
         end

@@ -10,7 +10,7 @@ defmodule OtterlyWeb.Layouts do
         head do
           meta(charset: "utf-8")
           meta(name: "viewport", content: "width=device-width, initial-scale=1")
-          meta(itemprop: :image, src: ~p"/assets/files/logo2.png", alt: "otterlyjs")
+          meta(itemprop: :image, src: ~p"/assets/files/logo.png", alt: "otterlyjs")
           meta(name: "csrf-token", content: get_csrf_token())
 
           title do
@@ -22,12 +22,6 @@ defmodule OtterlyWeb.Layouts do
           raw("<link rel=\"stylesheet\" href=\"#{~p"/app.css"}\">
 <link rel=\"icon\" type=\"image/x-icon\" href=\"/favicon.ico\">
 ")
-          # <link href=\"/assets/css/theme.css\" rel=\"stylesheet\" type=\"text/css\">
-          # <script src=\"/assets/js/rainbow.js\"></script>
-          # <script src=\"/assets/js/language/generic.js\"></script>
-          # <script src=\"/assets/js/language/javascript.js\"></script>
-          # <script src=\"/assets/js/language/html.js\"></script>
-          script(defer: "true", src: "https://w.soundcloud.com/player/api.js")
           script(defer: "true", phx_track_static: true, src: ~p"/assets/app.js")
         end
 
@@ -85,36 +79,34 @@ defmodule OtterlyWeb.Layouts do
         end
       end
 
-      body do
-        div(id: "replace-area") do
-          @inner_content
-        end
+      div(id: "replace-area") do
+        @inner_content
+      end
 
-        player_url = "https://w.soundcloud.com/player?"
-        song_url = "https://soundcloud.com/lofi_girl" <> URI.encode_query(%{})
+      player_url = "https://w.soundcloud.com/player?"
+      song_url = "https://soundcloud.com/lofi_girl" <> URI.encode_query(%{})
 
-        uri =
-          player_url <>
-            URI.encode_query(%{
-              url: song_url,
-              buying: false,
-              auto_play: false,
-              single_active: true
-            })
+      uri =
+        player_url <>
+          URI.encode_query(%{
+            url: song_url,
+            buying: false,
+            auto_play: false,
+            single_active: true
+          })
 
-        # < change in css too
-        h = "150"
-        div(class: "a-box")
+      # < change in css too
+      h = "150"
+      div(class: "a-box")
 
-        footer(data_unit: "Footer") do
-          div(class: "float-right") do
-            div(class: "bg-gray-100 w-full px-3 py-2 flex") do
-              p(class: "text-xs text-gray-400", do: "Single Page App - will continue playing on page changes")
-              button(class: "text-xs text-gray-400 hover:text-gray-600 ml-auto",
-                data_on: "click->removeFooter", do: "x")
-            end
-            iframe(class: "player", height: h, scrolling: "no", frameborder: "no", allow: "autoplay", src: uri)
+      footer(data_unit: "Footer") do
+        div(class: "float-right") do
+          div(class: "bg-gray-100 w-full px-3 py-2 flex") do
+            p(class: "text-xs text-gray-400", do: "Single Page App - will continue playing on page changes")
+            button(class: "text-xs text-gray-400 hover:text-gray-600 ml-auto",
+              data_on: "click->removeFooter", do: "x")
           end
+          iframe(class: "player", height: h, scrolling: "no", frameborder: "no", allow: "autoplay", src: uri)
         end
       end
     end

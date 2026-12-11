@@ -19,8 +19,6 @@ defmodule OtterlyWeb.Router do
     get "/docs/:v", DocsController, :docs
     get "/docs", DocsController, :docs
     get "/", HomeController, :home
-    get "/test", TestController, :test
-    post "/test", TestController, :postin
   end
 
   # Enable LiveDashboard in development

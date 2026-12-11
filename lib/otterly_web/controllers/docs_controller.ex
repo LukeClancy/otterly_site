@@ -4,8 +4,4 @@ defmodule OtterlyWeb.DocsController do
   def docs(conn, _params) do
     render(conn, :docs)
   end
-
-  def test(conn, _params) do
-    render(conn, :test)
-  end
 end

@@ -5,7 +5,8 @@ defmodule OtterlyWeb.HomeControllerTest do
     html = conn |> get(~p"/") |> html_response(200) |> Floki.parse_document!()
 
     assert Floki.text(html) =~ "Its otterly"
-    assert Floki.find(html, ~s(a[href="/docs"])) != []
+    assert [_, _] = Floki.find(html, ~s(a[href="/docs"]))
+    assert [_] = Floki.find(html, ~s(a.btn[href="/docs"]))
     assert Floki.find(html, ~s([data-unit="MoreOtters"] [data-on="click->makeOtter"])) != []
   end
 

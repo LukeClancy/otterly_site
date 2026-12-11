@@ -15,7 +15,6 @@ config :logger, level: :info
 
 config :otterly, OtterlyWeb.Endpoint,
   http: [ip: {0, 0, 0, 0}, port: 4000],
-  check_origin: false,
   code_reloader: false,
   debug_errors: false
 
@@ -29,9 +28,6 @@ config :otterly, OtterlyWeb.Endpoint,
 
 # Disable dev routes
 config :otterly, dev_routes: false
-
-# Initialize plugs at runtime for faster test compilation
-config :phoenix, :plug_init_mode, :runtime
 
   # config :otterly, :dns_cluster_query, System.get_env("DNS_CLUSTER_QUERY")
 
