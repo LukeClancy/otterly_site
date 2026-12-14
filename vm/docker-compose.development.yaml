@@ -19,8 +19,6 @@ services:
 
 volumes:
   example-apps:
-  # external so docker does not prefix it with the compose project name; that prefix is what
-  # would otherwise give each project its own copy. Created by devcontainer.json's
-  # initializeCommand, or by hand: docker volume create devcontainer-claude-config
+  # not in .devcontainer so docker does not prefix it with the compose project name
   devcontainer-claude-config:
     external: true

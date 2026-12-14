@@ -61,12 +61,34 @@ Goals:
 ### Getting Started
 
 0. first install sops / age and start the `Creating your own key` process below.
-1. install docker engine with the compose, then start it. eg. on arch: `sudo pacman -S docker docker-compose && sudo systemctl enable --now docker`. Check with `docker compose version`.
+1. install docker with the compose, then start it, and switch it to rootless (see below). eg. on arch: `sudo pacman -S docker docker-compose && sudo systemctl enable --now docker`. Check with `docker compose version`.
    - add yourself to the docker group so vs-code can reach it: `sudo usermod -aG docker $USER`, then log out and in.
    - don't use docker desktop. It runs its own daemon inside a VM, and there are weird performance and compat issues. On windows maybe idk.
 2. add the "Remote Development" extension to vs-code
 3. finish the `Creating your own key` process
 4. ctrl+shift+p -> open in remote container
+
+### Rootless docker
+
+Run docker in [rootless mode](https://docs.docker.com/engine/security/rootless/).
+Without it the devcontainer writes every file it touches as root, which is majorly
+annoying (and probably insecure). Rootless maps the container's root to your own
+uid, so bind-mounted files come out owned by you.
+
+0. before switching, dump any containers, images or volumes you still need. The
+   rootless daemon has its own store, nothing carries over.
+1. follow the install steps on the rootless mode page linked above
+2. keep the daemon running while you are logged out (for a long-running ai):
+   `sudo loginctl enable-linger $USER`
+3. confirm it took: `docker context show` should say `rootless`
+4. reset the files rootful docker left behind, otherwise the container can no
+   longer write them: `sudo chown -R $USER:$USER ~/Projects ~/.dedoc ~/.claude`
+5. rebuild the container
+
+Note the install script refuses to run while rootful docker is reachable. Stop
+`docker.service` and `docker.socket`, and delete the leftover `/var/run/docker.sock`
+if it is still there. `sudo systemctl disable docker.service` keeps it from coming
+back on boot.
 
 ### Pushing to production
 
